@@ -1,12 +1,12 @@
-==A quick example==
+# A quick example
 
-===The Problem===
+## The Problem
 You have an application that runs on:
 
-  # 8 different servers in production, 2 regions
-  # 4 in test, 2 regions
-  # 2 in dev, 1 region
-  # In total, three environment types, 2 regions, 14 servers. I did mention that this was more for enterprise applications, right?
+1. 8 different servers in production, 2 regions
+2. 4 in test, 2 regions
+3. 2 in dev, 1 region
+4. In total, three environment types, 2 regions, 14 servers. I did mention that this was more for enterprise applications, right?
 
 In each region, there are a set of common configuration (proxy servers, database servers, whatever). There is also a common set of configuration options specific to dev, test and production.
 
@@ -14,21 +14,21 @@ One of the configuration files that you need to update for each instance is prov
 
 Then your stuck with a lot of manual editing.
 
-===The Solution===
+## The Solution
 With !RenderConfig, you can still store the settings for each server in source code control, however what you are storing are the transforms required to take a set of source configuration files and output a set of files for each target server. To simplify this process, !RenderConfig? allows you to define:
 
-  # A configuration representing each environment type, for example a set of transforms specific to UAT
-  # A configuration representing each region, for example specific to Sydney
-  # And finally, a configuration representing the specific instance or server, which can depend on as many of the other configuration sets as required (ie server "XYZ" depends on both the "Sydney" and the "UAT" configuration modifications)
+1. A configuration representing each environment type, for example a set of transforms specific to UAT
+2. A configuration representing each region, for example specific to Sydney
+3. And finally, a configuration representing the specific instance or server, which can depend on as many of the other configuration sets as required (ie server "XYZ" depends on both the "Sydney" and the "UAT" configuration modifications)
   
 As you are storing the modifications required to take an underlying source file (say nhibernate.config) and transform it, the underlying source file can be changed in generic ways that will not cause any additional work to integrate. In the example above, if an additional set of configuration was required, this would be added to the source configuration file...the modifications would then be applied over the top of these modifications. As long as the modifications were not directly impacted by the underlying changes to the configuration file, no further changes would need to be made.
 
 This can be run on both the command line (!RenderConfig.exe) and as part of a build process via an MSBuild plugin (MSBuild.!RenderConfig.dll).
 
-===Breaking this Down===
+## Breaking this Down
 So what would a (partial) solution look like?  Firstly, we need to have a source xml file to look at.
 
-{{{
+````
 <?xml version="1.0" encoding="utf-8" ?>
 <configuration>
   <configSections>
@@ -42,21 +42,21 @@ So what would a (partial) solution look like?  Firstly, we need to have a source
     <add key="hibernate.connection.connection_string" value="Server=localhost;initial catalog=nhibernate;Integrated Security=SSPI" />
   </nhibernate>
 </configuration>
-}}}
+
 
 Now, for this example all we are going to do is set up the following:
 
- # Two regional configurations:
-  # A configuration called Sydney
-  # A configuration called London
- # Two environment configurations
-  # Development
-  # Production
- # Three server configurations
+1. Two regional configurations:
+  1. A configuration called Sydney
+  2. A configuration called London
+2. Two environment configurations
+  1. Development
+  2. Production
+3. Three server configurations
  
 So, lets have a look at a !RenderConfig configuration for this and step through it:
 
-{{{
+```
 <RenderConfig xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="Configuration.xsd">
   <Configurations>
   
@@ -122,14 +122,14 @@ So, lets have a look at a !RenderConfig configuration for this and step through 
     <Configuration Name="london-prod" Depends="london, production" />
   </Configurations>
 </RenderConfig>
-}}}
+
  
 In this instance, we are only dealing with an XML file, however for an INI or text file, the configuration is similar.
 
 What we have defined is a set of `<Configuration>` nodes, with (in this case) a single `<TargetFile>` node specifying our source file, and an `<Update>` to make to the file.  To identify exactly what we want to update, we use an XPath to point out the node or attribute.
 
 To run a configuration, the easiest way would be via the command line.  We are going to get !RenderConfig to parse the file provided above, render the "server1" configuration, and output the results to the directory "!Server1OutputDirectory".  The results of this are:
-{{{
+```
 C:\RenderConfig>RenderConfig.exe -f configurationfile.xml -c server1 -o Server1OutputDirectory
 --------------------------------------------------------
                 Config File = configurationfile.xml
@@ -164,6 +164,6 @@ Running modification: sydney
 
 Running modification: server1
 Configuration rendered!
-}}}
+
 
 Now, in this instance the introduction of a `<Configuration>` node for each server is overkill, as we are actually not doing any server specific configuration, so we really only need to provide five different targets as shown at the bottom of the file.
